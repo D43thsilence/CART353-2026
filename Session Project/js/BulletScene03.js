@@ -8,6 +8,10 @@ class BulletScene03 extends Phaser.Scene {
         this.movementPoints = [];
         this.storedMovementPoints = [];
         this.followerBullets = [];
+        this.attackTiming = 1550;
+        this.subAttackTiming = 1550;
+        this.extraAttackModifier = 10;
+        this.velocityModifier = 20;
     }
     bullets;
     enemy;
@@ -182,100 +186,103 @@ class BulletScene03 extends Phaser.Scene {
             // };
         });
 
-        // Creates the points where the enemy move to
-        for (let i = 0; i < 60; i++) {
-            const point = this.add.circle(Phaser.Math.Between(30, 770), Phaser.Math.Between(60, 730), 2, 0x00ff00);
-            this.movementPoints.push(point);
-        }
-
-        // Makes the enemy move from one point to another every 2 seconds and makes sure that the enemy doesn't move to the same point twice in a row
-        this.enemyMovement = this.time.addEvent({
-            delay: 2000,
-            loop: true,
-            callback: () => {
-                if (this.state === "gameplay") {
-                    let movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
-                    for (let i = 0; i < this.movementPoints.length; i++) {
-                        if (this.storedMovementPoints[i] === movementPoint) {
-                            movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
-                        }
-                        else {
-                            this.tweens.add({
-                                targets: this.enemy,
-                                props: {
-                                    x: { from: this.enemy.x, to: movementPoint.x, duration: 2000 },
-                                    y: { from: this.enemy.y, to: movementPoint.y, duration: 2000 }
-                                },
-                                ease: 'Sine.easeInOut',
-                                yoyo: false,
-                                repeat: 0
-                            });
-                            this.storedMovementPoints.push(movementPoint);
-                            i == 0;
-                        }
-                    }
-                }
-            }
-        });
-
-        // Makes the enemy fire bullets that follow them every 1.5 seconds.
-        this.time.addEvent({
-            delay: 1550,
-            loop: true,
-            callback: () => {
-                for (let i = 0; i < 4; i++) {
-                    if (this.state === "gameplay") {
-                        const followingBullet = this.physics.add.sprite(this.enemy.x, this.enemy.y, 'bullet');
-                        // followingBullet.setBounce(1);
-                        // followingBullet.setCollideWorldBounds(true);
-                        // followingBullet.setVelocity(this.enemy.x - followingBullet.x + Phaser.Math.Between(-5, 5), this.enemy.y - followingBullet.y + Phaser.Math.Between(-5, 5));
-                        this.followerBullets.push(followingBullet);
-
-                        this.physics.add.overlap(this.avatar, followingBullet, (avatar, followingBullet) => {
-                            const { x, y } = followingBullet.body.center;
-
-                            followingBullet.disableBody(true, true);
-                            // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
-                            this.plasma.emitParticleAt(x, y);
-                            this.avatar.lifePoints -= 1;
-
-                            // if (avatar.lifePoints <= 0) {
-
-                            // };
-                        });
-                    }
-                };
-            }
-        });
-
-        // Makes the bullets fired by the enemy follow the enemy's position every 1.5 seconds
-        this.time.addEvent({
-            delay: 1550,
-            loop: true,
-            callback: () => {
-                for (let i = 0; i < this.followerBullets.length; i++) {
-                    this.followerBullets[i].setVelocity(this.enemy.x - this.followerBullets[i].x + Phaser.Math.Between(-20, 20), this.enemy.y - this.followerBullets[i].y + Phaser.Math.Between(-20, 20));
-                }
-            }
-        });
-
         this.physics.world.on('worldbounds', (body) => {
             body.gameObject.onWorldBounds();
         });
 
+        // Creates the dialogue lines that will be displayed at the beginning of the game
+        this.dialogueText = [
+            "Enemy: I... I don't really feel good doing this. But if I must, I will!",
+            "Enemy: I know! We'll just fight on your terms instead! Th-Then it won't be my fault if you get hurt.",
+            "Enemy: I swim t-towards predetermined points. Tell me how many should I set up. I usually set up 60 of these...",
+            "Enemy: Done! At what rhythm sh-sh-should I swim towards these points? Tell me in milliseconds. 2000 milliseconds should be alright...",
+            "Enemy: H-How fast do you want me to attack you? Tell me in milliseconds. If you go below 1000, it may be too difficult for you...",
+            "Enemy: My attacks split up too? But at what rhythm? T-Tell me in milliseconds. 2500 seems comfortable...",
+            "Enemy: Everything is as you wish now. Please don't lose!"
+        ];
+
+        // Displays the dialogue lines at the beginning of the game
+        this.dialogueIndex = 0;
+        this.dialogueBox = this.add.text(400, 700, this.dialogueText[this.dialogueIndex], {
+            font: '20px monospace',
+            fill: 'white',
+            backgroundColor: 'green',
+            padding: { x: 10, y: 5 },
+            align: 'center'
+        }).setOrigin(0.5);
+
         this.input.on('pointerdown', () => {
-            if (this.state === "gameplay") {
-                this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
+            if (this.state === "dialogue") {
+                this.dialogueIndex++;
+                if (this.dialogueIndex < this.dialogueText.length) {
+                    this.dialogueBox.setText(this.dialogueText[this.dialogueIndex]);
+                } else {
+                    this.dialogueBox.destroy();
+                    this.state = "gameplay";
+                    this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
+                }
+
+                if (this.dialogueIndex === 2) {
+                    this.state = "enterMovementPointsParameter";
+                }
+
+                else if (this.dialogueIndex === 3) {
+                    this.state = "enterMovementRhythmParameter";
+                }
+
+                else if (this.dialogueIndex === 4) {
+                    this.state = "enterAttackSpeedParameter";
+                }
+
+                else if (this.dialogueIndex === 5) {
+                    this.state = "enterSubAttackSpeedParameter";
+                }
             }
-            this.state = "gameplay";
         });
+
+        // Enables the player to type out text and set various parameters for the game, such as the speed at which the enemy fires bullets and more
+        const textEntry = this.add.text(380, 400, '', { font: '32px Courier', fill: '#ffff00' });
+
+        if (this.state === "enterMovementPointsParameter" || this.state === "enterMovementRhythmParameter" || this.state === "enterAttackSpeedParameter" || this.state === "enterSubAttackSpeedParameter") {
+            this.input.keyboard.on('keydown', event => {
+                if (event.keyCode === 8 && textEntry.text.length > 0 && this.state != "gameplay") {
+                    textEntry.text = textEntry.text.substr(0, textEntry.text.length - 1);
+                }
+                else if (event.keyCode === 32 || (event.keyCode >= 48 && event.keyCode <= 90) && this.state != "gameplay") {
+                    textEntry.text += event.key;
+                }
+                else if (event.keyCode === 13 && this.state != "gameplay") {
+                    // Handle Enter key press
+                    if (this.state === "enterMovementPointsParameter") {
+                        this.movementPointsModifier = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "movementPointsSet";
+                    }
+                    else if (this.state === "enterMovementRhythmParameter") {
+                        this.enemyMovementTiming = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "movementRhythmSet";
+                    }
+                    else if (this.state === "enterAttackSpeedParameter") {
+                        this.attackTiming = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "attackSpeedParameterSet";
+                    }
+                    else if (this.state === "enterSubAttackSpeedParameter") {
+                        this.subAttackTiming = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "subAttackSpeedParameterSet";
+                    }
+                }
+            });
+        }
     }
 
     update() {
         if (this.avatar.lifePoints >= 0) {
             this.handleInput();
         };
-
+        this.createAttackEvents();
         this.controlBullets();
 
         // this.stars.y += 1;
@@ -343,6 +350,95 @@ class BulletScene03 extends Phaser.Scene {
         });
     }
 
+    createAttackEvents() {
+
+        if (this.state === "movementPointsSet") {
+            // Creates the points where the enemy move to
+            for (let i = 0; i < this.movementPointsModifier; i++) {
+                const point = this.add.circle(Phaser.Math.Between(30, 770), Phaser.Math.Between(60, 730), 2, 0x00ff00);
+                this.movementPoints.push(point);
+            }
+        }
+
+        // Makes the enemy move from one point to another every 2 seconds and makes sure that the enemy doesn't move to the same point twice in a row
+        if (this.state === "movementRhythmSet") {
+            this.enemyMovement = this.time.addEvent({
+                delay: this.enemyMovementTiming,
+                loop: true,
+                callback: () => {
+                    if (this.state === "gameplay") {
+                        let movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
+                        for (let i = 0; i < this.movementPoints.length; i++) {
+                            if (this.storedMovementPoints[i] === movementPoint) {
+                                movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
+                            }
+                            else {
+                                this.tweens.add({
+                                    targets: this.enemy,
+                                    props: {
+                                        x: { from: this.enemy.x, to: movementPoint.x, duration: this.enemyMovementTiming },
+                                        y: { from: this.enemy.y, to: movementPoint.y, duration: this.enemyMovementTiming }
+                                    },
+                                    ease: 'Sine.easeInOut',
+                                    yoyo: false,
+                                    repeat: 0
+                                });
+                                this.storedMovementPoints.push(movementPoint);
+                                i == 0;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        // Makes the enemy fire bullets that follow them every 1.5 seconds.
+        if (this.state === "attackSpeedParameterSet") {
+            this.time.addEvent({
+                delay: this.attackTiming,
+                loop: true,
+                callback: () => {
+                    for (let i = 0; i < this.extraAttackModifier; i++) {
+                        if (this.state === "gameplay") {
+                            const followingBullet = this.physics.add.sprite(this.enemy.x, this.enemy.y, 'bullet');
+                            // followingBullet.setBounce(1);
+                            // followingBullet.setCollideWorldBounds(true);
+                            // followingBullet.setVelocity(this.enemy.x - followingBullet.x + Phaser.Math.Between(-5, 5), this.enemy.y - followingBullet.y + Phaser.Math.Between(-5, 5));
+                            this.followerBullets.push(followingBullet);
+
+                            this.physics.add.overlap(this.avatar, followingBullet, (avatar, followingBullet) => {
+                                const { x, y } = followingBullet.body.center;
+
+                                followingBullet.disableBody(true, true);
+                                // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
+                                this.plasma.emitParticleAt(x, y);
+                                this.avatar.lifePoints -= 1;
+
+                                // if (avatar.lifePoints <= 0) {
+
+                                // };
+                            });
+                        }
+                    };
+                }
+            });
+        }
+
+        if (this.state === "subAttackSpeedParameterSet") {
+            // Makes the bullets fired by the enemy follow the enemy's position every 1.5 seconds
+            this.time.addEvent({
+                delay: this.subAttackTiming,
+                loop: true,
+                callback: () => {
+                    if (this.state === "gameplay") {
+                        for (let i = 0; i < this.followerBullets.length; i++) {
+                            this.followerBullets[i].setVelocity(this.enemy.x - this.followerBullets[i].x + Phaser.Math.Between(-this.velocityModifier, this.velocityModifier), this.enemy.y - this.followerBullets[i].y + Phaser.Math.Between(-this.velocityModifier, this.velocityModifier));
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     // Controls the movement of bullets fired by both the player and the enemy
     controlBullets() {
 
@@ -404,7 +500,7 @@ class BulletScene03 extends Phaser.Scene {
                     enemyBigBulletControl.setVelocityX(dynamicVelocityX);
                 }
 
-                if (enemyBulletControl.y <= 400) {
+                if (enemyBigBulletControl.y <= 400) {
                     enemyBigBulletControl.setVelocityY(300);
                 }
                 else {

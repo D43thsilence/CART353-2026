@@ -50,6 +50,11 @@ class BulletScene01 extends Phaser.Scene {
         this.state = "dialogue";
         this.dialogueText = [];
         this.attackTiming = 750;
+        this.subAttackTiming = 750;
+        this.subAttackRedirectTiming = 750;
+        this.velocityModifier = 1;
+        this.redirectFrequencyModifier = 1;
+        this.extraAttackModifier = 4;
     }
     bullets;
     enemy;
@@ -67,6 +72,8 @@ class BulletScene01 extends Phaser.Scene {
         this.stars = this.add.blitter(0, 0, 'starfield');
         this.stars.create(0, 0);
         this.stars.create(0, -512);
+
+        loadJSON("https://api.weather.gc.ca/collections/climate-hourly/items?f=json", this.gotData);
 
         // Creates the the player avatar and his collisions
         this.avatar = this.physics.add.sprite(200, 350, `playerCharacterIdle`);
@@ -130,7 +137,7 @@ class BulletScene01 extends Phaser.Scene {
         // creates the enemey and makes him move and fire
         // The enemy will fire large projectiles and smaller projectiles will follow close by
         this.enemy = this.physics.add.sprite(400, 128, 'enemy', 1);
-        this.enemy.setBodySize(160, 64);
+        this.enemy.setBodySize(64, 64);
         // Hit points
         this.enemy.state = 5;
 
@@ -167,52 +174,8 @@ class BulletScene01 extends Phaser.Scene {
         //     }
         // });
 
-        // Makes the bullets fired by the enemy spawn smaller bullets that follow the player
-        this.time.addEvent({
-            delay: 1250,
-            loop: true,
-            callback: () => {
-                if (this.state === "gameplay") {
-                    const enemyBulletControl = this.enemyBullets.getChildren();
-                    enemyBulletControl.forEach(enemyBulletControl => {
-                        for (let i = 0; i < 4; i++) {
+        // Redirect all bullets towards the player at a certain frequency
 
-                            const followingBullet = this.physics.add.sprite(enemyBulletControl.x, enemyBulletControl.y, 'bullet');
-                            // followingBullet.setBounce(1);
-                            // followingBullet.setCollideWorldBounds(true);
-                            followingBullet.setBodySize(16, 16);
-                            followingBullet.setVelocity(Phaser.Math.Between(-200, 200), Phaser.Math.Between(-200, 200));
-                            this.followerBullets.push(followingBullet);
-
-                            this.physics.add.overlap(this.avatar, followingBullet, (avatar, followingBullet) => {
-                                const { x, y } = followingBullet.body.center;
-
-                                followingBullet.disableBody(true, true);
-                                // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
-                                this.plasma.emitParticleAt(x, y);
-                                this.avatar.lifePoints -= 1;
-
-                                // if (avatar.lifePoints <= 0) {
-
-                                // };
-                            });
-                        };
-                    });
-                }
-            }
-        });
-
-        this.time.addEvent({
-            delay: 1550,
-            loop: true,
-            callback: () => {
-                if (this.state === "gameplay") {
-                    for (let i = 0; i < this.followerBullets.length; i++) {
-                        this.followerBullets[i].setVelocity(this.avatar.x - this.followerBullets[i].x, this.avatar.y - this.followerBullets[i].y);
-                    }
-                }
-            }
-        });
 
 
         // Creates the hit effects
@@ -253,7 +216,7 @@ class BulletScene01 extends Phaser.Scene {
             bullet.disableBody(true, true);
             // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
             this.plasma.emitParticleAt(x, y);
-            this.avatar.lifePoints -= 1;
+            this.avatar.lifePoints--;
 
             // if (avatar.lifePoints <= 0) {
 
@@ -266,7 +229,7 @@ class BulletScene01 extends Phaser.Scene {
             bullet.disableBody(true, true);
             // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
             this.plasma.emitParticleAt(x, y);
-            this.avatar.lifePoints -= 1;
+            this.avatar.lifePoints--;
 
             // if (avatar.lifePoints <= 0) {
 
@@ -277,16 +240,18 @@ class BulletScene01 extends Phaser.Scene {
         this.dialogueText = [
             "Enemy: I applaud your courage, but will it appease my boredom?",
             "Enemy: I'll be generous and let you adjust this fight to your liking, but I will not go easy on you.",
-            "Enemy: At what cadence do you wish for me to fire my bullets? I can fire them at a slow pace, or I can fire them at a fast pace. Tell me in milliseconds.",
-            "Enemy: Prepare to be defeated!"
+            "Enemy: At what cadence do you wish for me to fire my bullets? \nI can fire them at a slow pace, or I can fire them at a fast pace. Tell me in milliseconds.",
+            "Enemy: I can make my bullets explode too you know? But at what timing? Tell me in milliseconds.",
+            "Enemy: My bullets also don't just fly in straight lines. At what rate should I adjust their behavior? Tell me in milliseconds.",
+            "Enemy: Wait, I can't let you tell me how to fight?! Enough! Prepare to be defeated!"
         ];
 
         // Displays the dialogue lines at the beginning of the game
         this.dialogueIndex = 0;
         this.dialogueBox = this.add.text(400, 700, this.dialogueText[this.dialogueIndex], {
-            font: '20px monospace',
+            font: '13px Arial',
             fill: 'white',
-            backgroundColor: 'green',
+            backgroundColor: 'grey',
             padding: { x: 10, y: 5 },
             align: 'center'
         }).setOrigin(0.5);
@@ -305,25 +270,46 @@ class BulletScene01 extends Phaser.Scene {
                 if (this.dialogueIndex === 2) {
                     this.state = "enterAttackSpeedParameter";
                 }
+
+                if (this.dialogueIndex === 3) {
+                    this.state = "enterSubAttackSpeedParameter";
+                }
+
+                if (this.dialogueIndex === 4) {
+                    this.state = "enterSubAttackRedirectParameter";
+                }
             }
         });
 
         // Enables the player to type out text and set various parameters for the game, such as the speed at which the enemy fires bullets and more
-        const textEntry = this.add.text(10, 50, '', { font: '32px Courier', fill: '#ffff00' });
+        this.textEntry = this.add.text(400, 400, 'Enter Number', { font: '32px Courier', fill: '#ffff00' });
+
 
         this.input.keyboard.on('keydown', event => {
-            if (event.keyCode === 8 && textEntry.text.length > 0 && this.state != "gameplay") {
-                textEntry.text = textEntry.text.substr(0, textEntry.text.length - 1);
-            }
-            else if (event.keyCode === 32 || (event.keyCode >= 48 && event.keyCode <= 90) && this.state != "gameplay") {
-                textEntry.text += event.key;
-            }
-            else if (event.keyCode === 13 && this.state != "gameplay") {
-                // Handle Enter key press
-                if (this.state === "enterAttackSpeedParameter") {
-                    this.attackTiming = parseInt(textEntry.text);
-                    textEntry.text = '';
-                    this.state = "attackSpeedParameterSet";
+            if (this.state === "enterAttackSpeedParameter" || this.state === "enterSubAttackSpeedParameter" || this.state === "enterSubAttackRedirectParameter") {
+                if (event.keyCode === 8 && this.textEntry.text.length > 0 && this.state != "gameplay") {
+                    this.textEntry.text = this.textEntry.text.substr(0, this.textEntry.text.length - 1);
+                }
+                else if (event.keyCode === 32 || (event.keyCode >= 48 && event.keyCode <= 90) && this.state != "gameplay") {
+                    this.textEntry.text += event.key;
+                }
+                else if (event.keyCode === 13 && this.state != "gameplay") {
+                    // Handle Enter key press
+                    if (this.state === "enterAttackSpeedParameter") {
+                        this.attackTiming = parseInt(this.textEntry.text);
+                        this.textEntry.text = '';
+                        this.state = "attackSpeedParameterSet";
+                    }
+                    else if (this.state === "enterSubAttackSpeedParameter") {
+                        this.subAttackTiming = parseInt(this.textEntry.text);
+                        this.textEntry.text = '';
+                        this.state = "subAttackSpeedParameterSet";
+                    }
+                    else if (this.state === "enterSubAttackRedirectParameter") {
+                        this.subAttackTiming = parseInt(this.textEntry.text);
+                        this.textEntry.text = '';
+                        this.state = "subAttackRedirectParameterSet";
+                    }
                 }
             }
         });
@@ -334,9 +320,15 @@ class BulletScene01 extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.avatar.lifePoints >= 0) {
+        if (this.state != "gameplay") {
+            // this.textEntryHandler();
+        }
+
+        if (this.state === "gameplay" && this.avatar.lifePoints >= 0) {
             this.handleInput();
+            this.handlePlayerAnimations();
         };
+
 
         this.createAttackEvents();
         this.controlBullets();
@@ -352,73 +344,156 @@ class BulletScene01 extends Phaser.Scene {
         this.input.keyboard.on('keydown', event => {
 
             if (event.keyCode === 87) {
-                this.walk = true;
                 this.avatar.setGravityY(-this.avatar.speed);
             }
             else if (event.keyCode === 83) {
-                this.walk = true;
                 this.avatar.setGravityY(this.avatar.speed);
             }
 
             else if (event.keyCode === 65) {
-                this.walk = true;
                 this.avatar.setGravityX(-this.avatar.speed);
             }
 
             else if (event.keyCode === 68) {
-                this.walk = true;
                 this.avatar.setGravityX(this.avatar.speed);
             }
-            if (this.avatar.anims.getName() === 'idle animation') {
-                this.avatar.play('run animation');
-            };
         });
 
         // Makes player 1 stop moving when the movement keys are released
         this.input.keyboard.on('keyup', event => {
 
             if (event.keyCode === 87) {
-                this.walk = false;
                 this.avatar.setGravityY(0);
                 this.avatar.setVelocityY(0);
             }
             else if (event.keyCode === 83) {
-                this.walk = false;
                 this.avatar.setGravityY(0);
                 this.avatar.setVelocityY(0);
             }
 
             else if (event.keyCode === 65) {
-                this.walk = false;
                 this.avatar.setGravityX(0);
                 this.avatar.setVelocityX(0);
             }
 
             else if (event.keyCode === 68) {
-                this.walk = false;
                 this.avatar.setGravityX(0);
                 this.avatar.setVelocityX(0);
             }
-
-            if (this.avatar.anims.getName() === 'run animation') {
-                this.avatar.play('idle animation');
-            };
         });
     }
 
+    handlePlayerAnimations() {
+        if (this.avatar.body.velocity.x > 0 || this.avatar.body.velocity.x < 0 || this.avatar.body.velocity.y > 0 || this.avatar.body.velocity.y < 0) {
+            this.walk = true;
+            this.avatar.play('run animation', true);
+        }
+        else {
+            this.walk = false;
+            this.avatar.play('idle animation', true);
+        }
+    }
+
     createAttackEvents() {
+        this.extraAttackModifier = 1;
+
         if (this.state === "attackSpeedParameterSet") {
             this.enemyFiring = this.time.addEvent({
                 delay: this.attackTiming,
                 loop: true,
                 callback: () => {
                     if (this.state === "gameplay") {
-                        this.enemyBullets.fire(this.enemy.x, this.enemy.y + 32, 0, 150);
+                        this.enemyBullets.fire(this.enemy.x, this.enemy.y + 32, 0, 150 + this.velocityModifier * 2);
                     }
                 }
             });
             this.state = "dialogue";
         }
+
+        if (this.state === "subAttackSpeedParameterSet") {
+            // Makes the bullets fired by the enemy spawn smaller bullets that follow the player
+            this.time.addEvent({
+                delay: this.subAttackTiming,
+                loop: true,
+                callback: () => {
+                    if (this.state === "gameplay") {
+                        const enemyBulletControl = this.enemyBullets.getChildren();
+                        enemyBulletControl.forEach(enemyBulletControl => {
+                            for (let i = 0; i < this.extraAttackModifier; i++) {
+
+                                const followingBullet = this.physics.add.sprite(enemyBulletControl.x, enemyBulletControl.y, 'bullet');
+                                // followingBullet.setBounce(1);
+                                // followingBullet.setCollideWorldBounds(true);
+                                followingBullet.setBodySize(16, 16);
+                                followingBullet.setVelocity(Phaser.Math.Between(-200, 200), Phaser.Math.Between(-200, 200));
+                                this.followerBullets.push(followingBullet);
+
+                                this.physics.add.overlap(this.avatar, followingBullet, (avatar, followingBullet) => {
+                                    const { x, y } = followingBullet.body.center;
+
+                                    followingBullet.disableBody(true, true);
+                                    // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
+                                    this.plasma.emitParticleAt(x, y);
+                                    this.avatar.lifePoints -= 1;
+
+                                    // if (avatar.lifePoints <= 0) {
+
+                                    // };
+                                });
+                            };
+                        });
+                    }
+                }
+            });
+            this.state = "dialogue";
+        }
+
+        if (this.state === "subAttackRedirectParameterSet") {
+            this.time.addEvent({
+                delay: this.subAttackRedirectTiming,
+                loop: true,
+                callback: () => {
+                    if (this.state === "gameplay") {
+                        for (let i = 0; i < this.followerBullets.length; i++) {
+                            this.followerBullets[i].setVelocity((this.avatar.x - this.followerBullets[i].x) + Phaser.Math.Between(-150, 150), (this.avatar.y - this.followerBullets[i].y) + Phaser.Math.Between(-150, 150));
+                        }
+                    }
+                }
+            });
+            this.state = "dialogue";
+        }
+    }
+
+    textEntryHandler() {
+        if (this.state === "enterAttackSpeedParameter" || this.state === "enterSubAttackSpeedParameter") {
+            this.input.keyboard.on('keydown', event => {
+                if (event.keyCode === 8 && this.textEntry.text.length > 0 && this.state != "gameplay") {
+                    this.textEntry.text = this.textEntry.text.substr(0, this.textEntry.text.length - 1);
+                }
+                else if (event.keyCode === 32 || (event.keyCode >= 48 && event.keyCode <= 90) && this.state != "gameplay") {
+                    this.textEntry.text += event.key;
+                }
+                else if (event.keyCode === 13 && this.state != "gameplay") {
+                    // Handle Enter key press
+                    if (this.state === "enterAttackSpeedParameter") {
+                        this.attackTiming = parseInt(this.textEntry.text);
+                        this.textEntry.text = '';
+                        this.state = "attackSpeedParameterSet";
+                    }
+                    else if (this.state === "enterSubAttackSpeedParameter") {
+                        this.subAttackTiming = parseInt(this.textEntry.text);
+                        this.textEntry.text = '';
+                        this.state = "subAttackSpeedParameterSet";
+                    }
+                }
+            });
+        }
+    }
+
+    gotData(data) {
+        console.log(data);
+        // Update the velocity modifier based on the received data
+        this.velocityModifier = data.velocityModifier || 1;
     }
 
     // Controls the movement of bullets fired by both the player and the enemy

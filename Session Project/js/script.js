@@ -19,7 +19,7 @@ let config = {
         default: 'arcade',
     },
     // Lists array of scenes and scales them appropriately
-    scene: [Boot, TitleScreen, Play, BulletScene01, BulletScene02],
+    scene: [Boot, TitleScreen, Play, BulletScene01, BulletScene02, BulletScene03, BulletScene04, BulletScene05],
     scale: {
         zoom: 2
     }

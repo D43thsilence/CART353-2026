@@ -192,9 +192,10 @@ class Play extends Phaser.Scene {
     }
 
 
-    // Continuously checks for player input
+    // Continuously checks for player input for movement and handles the player's animations
     update() {
         this.handleInput();
+        this.handlePlayerAnimations();
 
     }
 
@@ -206,62 +207,58 @@ class Play extends Phaser.Scene {
     // this.physics.add.overlap(this.avatar, this.particles[i], this.destroyEnemy, null, this);
     // }
 
+    handlePlayerAnimations() {
+        if (this.avatar.body.velocity.x > 0 || this.avatar.body.velocity.x < 0 || this.avatar.body.velocity.y > 0 || this.avatar.body.velocity.y < 0) {
+            this.walk = true;
+            this.avatar.play('run animation', true);
+        }
+        else {
+            this.walk = false;
+            this.avatar.play('idle animation', true);
+        }
+    }
+
     handleInput() {
         // Handles player 1's movement and the size changes and attacks of both players
         this.input.keyboard.on('keydown', event => {
 
             if (event.keyCode === 87) {
-                this.walk = true;
                 this.avatar.setGravityY(-this.avatar.speed);
             }
             else if (event.keyCode === 83) {
-                this.walk = true;
                 this.avatar.setGravityY(this.avatar.speed);
             }
 
             else if (event.keyCode === 65) {
-                this.walk = true;
                 this.avatar.setGravityX(-this.avatar.speed);
             }
 
             else if (event.keyCode === 68) {
-                this.walk = true;
                 this.avatar.setGravityX(this.avatar.speed);
             }
-            if (this.avatar.anims.getName() === 'idle animation') {
-                this.avatar.play('run animation');
-            };
         });
 
         // Makes player 1 stop moving when the movement keys are released
         this.input.keyboard.on('keyup', event => {
 
             if (event.keyCode === 87) {
-                this.walk = false;
                 this.avatar.setGravityY(0);
                 this.avatar.setVelocityY(0);
             }
             else if (event.keyCode === 83) {
-                this.walk = false;
                 this.avatar.setGravityY(0);
                 this.avatar.setVelocityY(0);
             }
 
             else if (event.keyCode === 65) {
-                this.walk = false;
                 this.avatar.setGravityX(0);
                 this.avatar.setVelocityX(0);
             }
 
             else if (event.keyCode === 68) {
-                this.walk = false;
                 this.avatar.setGravityX(0);
                 this.avatar.setVelocityX(0);
             }
-
-            if (this.avatar.anims.getName() === 'run animation') {
-                this.avatar.play('idle animation');
-            };
         });
     }
 }

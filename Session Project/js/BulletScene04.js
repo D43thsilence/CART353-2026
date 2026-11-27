@@ -9,6 +9,10 @@ class BulletScene04 extends Phaser.Scene {
         this.storedMovementPoints = [];
         this.stars = [];
         this.starsTrails = [];
+        this.starAttackTiming = 2000;
+        this.starGuidesModifier = 10;
+        this.starNumber = 10;
+        this.extraAttackModifier = 4;
     }
     bullets;
     enemy;
@@ -169,73 +173,6 @@ class BulletScene04 extends Phaser.Scene {
             // };
         });
 
-        // Creates the points where the enemy will fire bullets from and guide bullets to
-        for (let i = 0; i < 60; i++) {
-            const point = this.add.circle(Phaser.Math.Between(30, 770), Phaser.Math.Between(60, 730), 2, 0x00ff00);
-            this.movementPoints.push(point);
-        }
-
-        // Makes the enemy create bullets at the points
-        for (let i = 0; i < 10; i++) {
-            const star = this.physics.add.sprite(this.movementPoints[i].x, this.movementPoints[i].y, 'star');
-            this.stars.push(star);
-        }
-
-        this.enemyStarsMovement = this.time.addEvent({
-            delay: 2000,
-            loop: true,
-            callback: () => {
-                for (let i = 0; i < this.stars.length; i++) {
-                    let movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
-                    for (let j = 0; j < this.movementPoints.length; j++) {
-                        if (this.storedMovementPoints[j] === movementPoint) {
-                            movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
-                        }
-                        else {
-                            this.tweens.add({
-                                targets: this.stars[i],
-                                props: {
-                                    x: { from: this.stars[i].x, to: movementPoint.x, duration: 2000 },
-                                    y: { from: this.stars[i].y, to: movementPoint.y, duration: 2000 }
-                                },
-                                ease: 'Sine.easeInOut',
-                                yoyo: false,
-                                repeat: 0
-                            });
-                            this.storedMovementPoints.push(movementPoint);
-                            j == 0;
-                        }
-                    }
-
-                    for (let i = 0; i < 2; i++) {
-
-                        const starBullet = this.physics.add.sprite(this.stars[i].x, this.stars[i].y, 'bullet');
-                        // followingBullet.setBounce(1);
-                        // followingBullet.setCollideWorldBounds(true);
-                        starBullet.setVelocity(this.stars[i].x - movementPoint.x, this.stars[i].y - movementPoint.y);
-                        this.starsTrails.push(starBullet);
-
-                        this.physics.add.overlap(this.avatar, starBullet, (avatar, starBullet) => {
-                            const { x, y } = starBullet.body.center;
-
-                            starBullet.disableBody(true, true);
-                            // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
-                            this.plasma.emitParticleAt(x, y);
-                            this.avatar.lifePoints -= 1;
-
-                            // if (avatar.lifePoints <= 0) {
-
-                            // };
-                        });
-                    };
-
-                    if (i == this.stars.length - 1) {
-                        this.storedMovementPoints = [];
-                    }
-                }
-            }
-        });
-
         // this.enemyStarsFiring = this.time.addEvent({
         //     delay: 2000,
         //     loop: true,
@@ -251,9 +188,81 @@ class BulletScene04 extends Phaser.Scene {
             body.gameObject.onWorldBounds();
         });
 
+
+        // Creates the dialogue lines that will be displayed at the beginning of the game
+        this.dialogueText = [
+            "Enemy: I applaud your courage, but will it appease my boredom?",
+            "Enemy: I'll be generous and let you adjust this fight to your liking, but I will not go easy on you.",
+            "Enemy: At what cadence do you wish for me to fire my bullets? I can fire them at a slow pace, or I can fire them at a fast pace. Tell me in milliseconds.",
+            "Enemy: Prepare to be defeated!"
+        ];
+
+        // Displays the dialogue lines at the beginning of the game
+        this.dialogueIndex = 0;
+        this.dialogueBox = this.add.text(400, 700, this.dialogueText[this.dialogueIndex], {
+            font: '20px monospace',
+            fill: 'white',
+            backgroundColor: 'green',
+            padding: { x: 10, y: 5 },
+            align: 'center'
+        }).setOrigin(0.5);
+
         this.input.on('pointerdown', () => {
-            this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
+            if (this.state === "dialogue") {
+                this.dialogueIndex++;
+                if (this.dialogueIndex < this.dialogueText.length) {
+                    this.dialogueBox.setText(this.dialogueText[this.dialogueIndex]);
+                } else {
+                    this.dialogueBox.destroy();
+                    this.state = "gameplay";
+                    this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
+                }
+
+                if (this.dialogueIndex === 2) {
+                    this.state = "enterstarGuidesParameter";
+                }
+
+                else if (this.dialogueIndex === 3) {
+                    this.state = "enterStarsParameter";
+                }
+
+                else if (this.dialogueIndex === 3) {
+                    this.state = "enterAttackSpeedParameter";
+                }
+            }
         });
+
+        // Enables the player to type out text and set various parameters for the game, such as the speed at which the enemy fires bullets and more
+        const textEntry = this.add.text(400, 400, '', { font: '32px Courier', fill: '#ffff00' });
+
+        if (this.state === "enterstarGuidesParameter" || this.state === "enterStarsParameter" || this.state === "enterAttackSpeedParameter") {
+            this.input.keyboard.on('keydown', event => {
+                if (event.keyCode === 8 && textEntry.text.length > 0 && this.state != "gameplay") {
+                    textEntry.text = textEntry.text.substr(0, textEntry.text.length - 1);
+                }
+                else if (event.keyCode === 32 || (event.keyCode >= 48 && event.keyCode <= 90) && this.state != "gameplay") {
+                    textEntry.text += event.key;
+                }
+                else if (event.keyCode === 13 && this.state != "gameplay") {
+                    // Handle Enter key press
+                    if (this.state === "enterMovementPointsParameter") {
+                        this.starGuidesModifier = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "starGuidesSet";
+                    }
+                    else if (this.state === "enterMovementRhythmParameter") {
+                        this.starNumber = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "starsSet";
+                    }
+                    else if (this.state === "enterAttackSpeedParameter") {
+                        this.starAttackTiming = parseInt(textEntry.text);
+                        textEntry.text = '';
+                        this.state = "starMovementParameterSet";
+                    }
+                }
+            });
+        }
 
     }
 
@@ -261,29 +270,13 @@ class BulletScene04 extends Phaser.Scene {
         if (this.avatar.lifePoints >= 0) {
             this.handleInput();
         };
-        // this.generate()
         this.controlBullets();
+        this.createAttackEvents();
 
         // this.stars.y += 1;
         // this.stars.y %= 512;
 
         this.text.setText([this.bullets.poolInfo(), this.enemyBullets.poolInfo()]);
-
-    }
-
-    generate() {
-        let next = "";
-        for (let i = 0; i < this.current.length; i++) {
-            let c = this.current.charAt(i);
-
-            if (c === "A") {
-                next += "AB";
-            } else if (c === "B") {
-                next += "A";
-            }
-
-        }
-        this.current = next;
 
     }
 
@@ -345,6 +338,84 @@ class BulletScene04 extends Phaser.Scene {
             };
         });
     }
+
+    createAttackEvents() {
+
+        if (this.state === "starGuidesSet") {
+            // Creates the points where the enemy will fire stars from and guide stars to
+            for (let i = 0; i < this.starGuidesModifier; i++) {
+                const point = this.add.circle(Phaser.Math.Between(30, 770), Phaser.Math.Between(60, 730), 2, 0x00ff00);
+                this.movementPoints.push(point);
+            }
+        }
+
+        if (this.state === "starsSet") {
+            // Makes the enemy create stars at the points
+            for (let i = 0; i < this.starNumber; i++) {
+                const star = this.physics.add.sprite(this.movementPoints[i].x, this.movementPoints[i].y, 'star');
+                this.stars.push(star);
+            }
+        }
+
+        if (this.state === "starMovementParameterSet") {
+            this.enemyStarsMovement = this.time.addEvent({
+                delay: this.starAttackTiming,
+                loop: true,
+                callback: () => {
+                    if (this.state === "gameplay") {
+                        for (let i = 0; i < this.stars.length; i++) {
+                            let movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
+                            for (let j = 0; j < this.movementPoints.length; j++) {
+                                if (this.storedMovementPoints[j] === movementPoint) {
+                                    movementPoint = this.movementPoints[Phaser.Math.Between(0, this.movementPoints.length - 1)];
+                                }
+                                else {
+                                    this.tweens.add({
+                                        targets: this.stars[i],
+                                        props: {
+                                            x: { from: this.stars[i].x, to: movementPoint.x, duration: this.starAttackTiming },
+                                            y: { from: this.stars[i].y, to: movementPoint.y, duration: this.starAttackTiming }
+                                        },
+                                        ease: 'Sine.easeInOut',
+                                        yoyo: false,
+                                        repeat: 0
+                                    });
+                                    this.storedMovementPoints.push(movementPoint);
+                                    j == 0;
+                                }
+                            }
+                            if (i == this.stars.length - 1) {
+                                this.storedMovementPoints = [];
+                            }
+                        }
+
+                        for (let i = 0; i < this.extraAttackModifier; i++) {
+
+                            const starBullet = this.physics.add.sprite(this.stars[i].x, this.stars[i].y, 'bullet');
+                            // followingBullet.setBounce(1);
+                            // followingBullet.setCollideWorldBounds(true);
+                            starBullet.setVelocity(this.stars[i].x - movementPoint.x, this.stars[i].y - movementPoint.y);
+                            this.starsTrails.push(starBullet);
+
+                            this.physics.add.overlap(this.avatar, starBullet, (avatar, starBullet) => {
+                                const { x, y } = starBullet.body.center;
+
+                                starBullet.disableBody(true, true);
+                                // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
+                                this.plasma.emitParticleAt(x, y);
+                                this.avatar.lifePoints -= 1;
+
+                                // if (avatar.lifePoints <= 0) {
+
+                                // };
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    }
+
 
     // Controls the movement of bullets fired by both the player and the enemy
     controlBullets() {
@@ -416,6 +487,4 @@ class BulletScene04 extends Phaser.Scene {
             }
         });
     }
-
 }
-
