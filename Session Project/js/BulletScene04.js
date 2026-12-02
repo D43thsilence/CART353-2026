@@ -13,6 +13,7 @@ class BulletScene04 extends Phaser.Scene {
         this.starGuidesModifier = 10;
         this.starNumber = 10;
         this.extraAttackModifier = 4;
+        this.Timer = 30;
     }
     bullets;
     enemy;
@@ -25,17 +26,22 @@ class BulletScene04 extends Phaser.Scene {
     text;
 
     create() {
+        // Resets important variables to their default states when the scene is created
+        this.state = "dialogue";
+        this.Timer = 30;
+
         // Creates the Background
-        // this.stars = this.add.blitter(0, 0, 'starfield');
-        // this.stars.create(0, 0);
-        // this.stars.create(0, -512);
+        this.background = this.add.image(400, 375, 'BG_03');
+        this.background.scale = 3.3
+
+        loadJSON("https://api.weather.gc.ca/collections/climate-monthly/items?f=json&lang=en-CA&limit=10&properties=COOLING_DEGREE_DAYS,HEATING_DEGREE_DAYS,LOCAL_MONTH,MAX_TEMPERATURE,MEAN_TEMPERATURE,MIN_TEMPERATURE,NORMAL_MEAN_TEMPERATURE,NORMAL_PRECIPITATION,TOTAL_PRECIPITATION,TOTAL_SNOWFALL&skipGeometry=false&sortby=-LOCAL_DATE&offset=0", this.gotData);
 
         // Creates the the player avatar and his collisions
-        this.avatar = this.physics.add.sprite(200, 350, `playerCharacterIdle`);
+        this.avatar = this.physics.add.sprite(400, 600, `playerCharacterIdle`);
         this.avatar.scale = 1;
         this.avatar.speed = 500;
         this.avatar.setMaxVelocity(140, 140);
-        this.avatar.lifePoints = 3;
+        this.avatar.lifePoints = 5;
 
         // Create the basic controls
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -89,8 +95,8 @@ class BulletScene04 extends Phaser.Scene {
         this.avatar.setCollideWorldBounds(true);
 
 
-        // creates the enemey and makes him move and fire
-        this.enemy = this.physics.add.sprite(256, 128, 'enemy', 1);
+        // creates the enemy
+        this.enemy = this.physics.add.sprite(400, 375, 'Lightqueen', 1);
         this.enemy.setBodySize(160, 64);
         // Hit points
         this.enemy.state = 5;
@@ -115,8 +121,30 @@ class BulletScene04 extends Phaser.Scene {
         //     }
         // });
 
+        this.time.addEvent({
+            delay: 1000,
+            loop: true,
+            callback: () => {
+                if (this.state === "gameplay") {
+                    if (this.Timer > 0) {
+                        this.Timer--;
+                    }
+                    else {
+                        this.scene.start('Play');
+                    }
+                }
+            }
+        });
+
+        // Creates the text that will display the timer
+        this.TimerText = this.add.text(30, 130, '', {
+            font: '18px monospace',
+            fill: 'aqua',
+            backgroundColor: 'grey'
+        });
+
         // Creates the hit effects
-        this.plasma = this.add.particles(0, 0, 'marisaProjectile', {
+        this.plasma = this.add.particles(0, 0, 'ExplosionFlash', {
             alpha: { start: 1, end: 0, ease: 'Cubic.easeIn' },
             blendMode: Phaser.BlendModes.SCREEN,
             frequency: -1,
@@ -188,21 +216,30 @@ class BulletScene04 extends Phaser.Scene {
             body.gameObject.onWorldBounds();
         });
 
+        // Creates the text that will display the player's life points
+        this.HPText = this.add.text(30, 100, '', {
+            font: '18px monospace',
+            fill: 'aqua',
+            backgroundColor: 'grey'
+        });
+
 
         // Creates the dialogue lines that will be displayed at the beginning of the game
         this.dialogueText = [
-            "Enemy: I applaud your courage, but will it appease my boredom?",
-            "Enemy: I'll be generous and let you adjust this fight to your liking, but I will not go easy on you.",
-            "Enemy: At what cadence do you wish for me to fire my bullets? I can fire them at a slow pace, or I can fire them at a fast pace. Tell me in milliseconds.",
-            "Enemy: Prepare to be defeated!"
+            "Enemy: Light floods the world as water flowing downstream.",
+            "Enemy: Light can also harm. But through my benevolence, I am willing to help you tame it.",
+            "Enemy: People refer to light as guide. But even light itself needs guides sometimes. \nHow many are you willing to give to it?",
+            "Enemy: Light comes from a source. How many do you wish to see?",
+            "Enemy: Light across space guide all living beings through their movement. But at what cadence? Tell me in milliseconds.",
+            "Enemy: Light may bend! But it will always return to its source. Now, go forth and tame it!"
         ];
 
         // Displays the dialogue lines at the beginning of the game
         this.dialogueIndex = 0;
         this.dialogueBox = this.add.text(400, 700, this.dialogueText[this.dialogueIndex], {
-            font: '20px monospace',
+            font: '13px Arial',
             fill: 'white',
-            backgroundColor: 'green',
+            backgroundColor: 'grey',
             padding: { x: 10, y: 5 },
             align: 'center'
         }).setOrigin(0.5);
@@ -215,28 +252,28 @@ class BulletScene04 extends Phaser.Scene {
                 } else {
                     this.dialogueBox.destroy();
                     this.state = "gameplay";
-                    this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
+                    // this.bullets.fire(this.avatar.x, this.avatar.y, 0, -300);
                 }
 
                 if (this.dialogueIndex === 2) {
-                    this.state = "enterstarGuidesParameter";
+                    this.state = "enterStarGuidesParameter";
                 }
 
                 else if (this.dialogueIndex === 3) {
                     this.state = "enterStarsParameter";
                 }
 
-                else if (this.dialogueIndex === 3) {
+                else if (this.dialogueIndex === 4) {
                     this.state = "enterAttackSpeedParameter";
                 }
             }
         });
 
         // Enables the player to type out text and set various parameters for the game, such as the speed at which the enemy fires bullets and more
-        const textEntry = this.add.text(400, 400, '', { font: '32px Courier', fill: '#ffff00' });
+        const textEntry = this.add.text(360, 440, '', { font: '32px Courier', fill: '#ffff00' });
 
-        if (this.state === "enterstarGuidesParameter" || this.state === "enterStarsParameter" || this.state === "enterAttackSpeedParameter") {
-            this.input.keyboard.on('keydown', event => {
+        this.input.keyboard.on('keydown', event => {
+            if (this.state === "enterStarGuidesParameter" || this.state === "enterStarsParameter" || this.state === "enterAttackSpeedParameter") {
                 if (event.keyCode === 8 && textEntry.text.length > 0 && this.state != "gameplay") {
                     textEntry.text = textEntry.text.substr(0, textEntry.text.length - 1);
                 }
@@ -245,12 +282,12 @@ class BulletScene04 extends Phaser.Scene {
                 }
                 else if (event.keyCode === 13 && this.state != "gameplay") {
                     // Handle Enter key press
-                    if (this.state === "enterMovementPointsParameter") {
+                    if (this.state === "enterStarGuidesParameter") {
                         this.starGuidesModifier = parseInt(textEntry.text);
                         textEntry.text = '';
                         this.state = "starGuidesSet";
                     }
-                    else if (this.state === "enterMovementRhythmParameter") {
+                    else if (this.state === "enterStarsParameter") {
                         this.starNumber = parseInt(textEntry.text);
                         textEntry.text = '';
                         this.state = "starsSet";
@@ -258,25 +295,30 @@ class BulletScene04 extends Phaser.Scene {
                     else if (this.state === "enterAttackSpeedParameter") {
                         this.starAttackTiming = parseInt(textEntry.text);
                         textEntry.text = '';
-                        this.state = "starMovementParameterSet";
+                        this.state = "attackSpeedParameterSet";
                     }
                 }
-            });
-        }
-
+            }
+        });
     }
 
     update() {
-        if (this.avatar.lifePoints >= 0) {
+        if (this.avatar.lifePoints <= 0) {
+            this.scene.start('Play');
+        };
+
+        if (this.state === "gameplay" && this.avatar.lifePoints >= 0) {
             this.handleInput();
         };
-        this.controlBullets();
         this.createAttackEvents();
+        // this.controlBullets();
 
         // this.stars.y += 1;
         // this.stars.y %= 512;
 
-        this.text.setText([this.bullets.poolInfo(), this.enemyBullets.poolInfo()]);
+        this.TimerText.setText("Time left: " + this.Timer);
+        this.HPText.setText(this.avatar.lifePoints + " HP");
+        // this.text.setText([this.bullets.poolInfo(), this.enemyBullets.poolInfo()]);
 
     }
 
@@ -296,15 +338,14 @@ class BulletScene04 extends Phaser.Scene {
             else if (event.keyCode === 65) {
                 this.walk = true;
                 this.avatar.setGravityX(-this.avatar.speed);
+                this.avatar.flipX = false;
             }
 
             else if (event.keyCode === 68) {
                 this.walk = true;
                 this.avatar.setGravityX(this.avatar.speed);
+                this.avatar.flipX = true;
             }
-            if (this.avatar.anims.getName() === 'idle animation') {
-                this.avatar.play('run animation');
-            };
         });
 
         // Makes player 1 stop moving when the movement keys are released
@@ -332,10 +373,6 @@ class BulletScene04 extends Phaser.Scene {
                 this.avatar.setGravityX(0);
                 this.avatar.setVelocityX(0);
             }
-
-            if (this.avatar.anims.getName() === 'run animation') {
-                this.avatar.play('idle animation');
-            };
         });
     }
 
@@ -347,17 +384,30 @@ class BulletScene04 extends Phaser.Scene {
                 const point = this.add.circle(Phaser.Math.Between(30, 770), Phaser.Math.Between(60, 730), 2, 0x00ff00);
                 this.movementPoints.push(point);
             }
+            this.state = "dialogue";
         }
 
         if (this.state === "starsSet") {
             // Makes the enemy create stars at the points
             for (let i = 0; i < this.starNumber; i++) {
-                const star = this.physics.add.sprite(this.movementPoints[i].x, this.movementPoints[i].y, 'star');
+                const star = this.physics.add.sprite(this.movementPoints[i].x, this.movementPoints[i].y, 'StarYellowLarge');
+                star.setScale(0.5);
+                star.setBlendMode(Phaser.BlendModes.SCREEN);
                 this.stars.push(star);
+
+                this.physics.add.overlap(this.avatar, star, (avatar, star) => {
+                    const { x, y } = star.body.center;
+
+                    star.disableBody(true, true);
+                    // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
+                    this.plasma.emitParticleAt(x, y);
+                    this.avatar.lifePoints -= 1;
+                });
             }
+            this.state = "dialogue";
         }
 
-        if (this.state === "starMovementParameterSet") {
+        if (this.state === "attackSpeedParameterSet") {
             this.enemyStarsMovement = this.time.addEvent({
                 delay: this.starAttackTiming,
                 loop: true,
@@ -387,33 +437,37 @@ class BulletScene04 extends Phaser.Scene {
                             if (i == this.stars.length - 1) {
                                 this.storedMovementPoints = [];
                             }
-                        }
+                            for (let i = 0; i < this.extraAttackModifier; i++) {
 
-                        for (let i = 0; i < this.extraAttackModifier; i++) {
+                                const starBullet = this.physics.add.sprite(this.stars[i].x, this.stars[i].y, 'OrangeBulletBig');
+                                // followingBullet.setBounce(1);
+                                // followingBullet.setCollideWorldBounds(true);
+                                starBullet.setVelocity(this.stars[i].x - movementPoint.x, this.stars[i].y - movementPoint.y);
+                                starBullet.setBodySize(96, 96);
+                                starBullet.setBlendMode(Phaser.BlendModes.ADD);
+                                this.starsTrails.push(starBullet);
 
-                            const starBullet = this.physics.add.sprite(this.stars[i].x, this.stars[i].y, 'bullet');
-                            // followingBullet.setBounce(1);
-                            // followingBullet.setCollideWorldBounds(true);
-                            starBullet.setVelocity(this.stars[i].x - movementPoint.x, this.stars[i].y - movementPoint.y);
-                            this.starsTrails.push(starBullet);
+                                this.physics.add.overlap(this.avatar, starBullet, (avatar, starBullet) => {
+                                    const { x, y } = starBullet.body.center;
 
-                            this.physics.add.overlap(this.avatar, starBullet, (avatar, starBullet) => {
-                                const { x, y } = starBullet.body.center;
-
-                                starBullet.disableBody(true, true);
-                                // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
-                                this.plasma.emitParticleAt(x, y);
-                                this.avatar.lifePoints -= 1;
-
-                                // if (avatar.lifePoints <= 0) {
-
-                                // };
-                            });
+                                    starBullet.disableBody(true, true);
+                                    // this.plasma.setSpeedY(0.2 * bullet.body.velocity.y).emitParticleAt(x, y);
+                                    this.plasma.emitParticleAt(x, y);
+                                    this.avatar.lifePoints -= 1;
+                                });
+                            }
                         }
                     }
                 }
             });
+            this.state = "dialogue";
         }
+    }
+
+    gotData(data) {
+        console.log(data);
+        // Update the velocity modifier based on the received data
+        this.extraAttackModifier = data.features[0].properties.HEATING_DEGREE_DAYS || 4;
     }
 
 

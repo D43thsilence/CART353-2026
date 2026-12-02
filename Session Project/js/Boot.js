@@ -20,25 +20,51 @@ class Boot extends Phaser.Scene {
 
         // Loads the images and sprite sheets
         this.load.setPath('assets/images/');
-        // this.load.image(`titleScreen`, `Title Screen background.png`);
-        // this.load.image(`endScreen`, `End Screen background.png`);
+        this.load.image(`BG_01`, `BG_01.png`);
+        this.load.image(`BG_02`, `BG_02.png`);
+        this.load.image(`BG_03`, `BG_03.png`);
+        this.load.image(`BG_04`, `BG_04.png`);
+        this.load.image(`BG_05`, `BG_05.png`);
+        this.load.image(`BG_07`, `BG_07.png`);
+        this.load.image(`Sky_02`, `Sky_02.png`);
+        this.load.image(`LensFlare`, `LensFlare.png`);
+
         // this.load.image(`tiles`, `Dungeon_01 Tileset.png`);
-        this.load.spritesheet(`playerCharacterIdle`, `Aya_Ground_Idle.png`, {
+
+        this.load.spritesheet(`playerCharacterIdle`, `Protagonist.png`, {
             frameWidth: 64,
             frameHeight: 64,
-            endFrame: 11
+            endFrame: 0
         });
-        this.load.spritesheet(`playerCharacterMove`, `Aya_Ground_Walk.png`, {
-            frameWidth: 64,
-            frameHeight: 64,
-            endFrame: 16
-        });
-        this.load.image(`marisaProjectile`, `marisaProjectile.png`);
-        // this.load.spritesheet(`enemy`, `Aya_Ground_Walk.png`, {
-        //     frameWidth: 64,
-        //     frameHeight: 64,
-        //     endFrame: 16
-        // });
+
+        this.load.image(`RedBulletBig`, `RedBulletBig.png`);
+        this.load.image(`RedBulletMedium`, `RedBulletMedium.png`);
+
+        this.load.image(`BlueBulletBig_Alt`, `BlueBulletBig_Alt.png`);
+        this.load.image(`BlueBulletMedium`, `BlueBulletMedium.png`);
+        this.load.image(`BlueBulletBig`, `BlueBulletBig.png`);
+
+
+        this.load.image(`StarYellowLarge`, `StarYellowLarge.png`);
+        this.load.image(`OrangeBulletBig`, `OrangeBulletBig.png`);
+
+        this.load.image(`Star`, `Star.png`);
+        this.load.image(`Star_02`, `Star_02.png`);
+
+        this.load.image(`SpellCircle_01`, `SpellCircle_01.png`);
+        this.load.image(`SpellCircle_02`, `SpellCircle_02.png`);
+        this.load.image(`SpellCircle_03`, `SpellCircle_03.png`);
+        this.load.image(`SpellCircle_04`, `SpellCircle_04.png`);
+        this.load.image(`ExplosionFlash`, `ExplosionFlash.png`);
+        this.load.image(`RainbowSwirl`, `RainbowSwirl.png`);
+
+        this.load.image(`Aura_01`, `Aura_01.png`);
+
+        this.load.image(`Firelord`, `Firelord.png`);
+        this.load.image(`Windlord`, `Windlord.png`);
+        this.load.image(`Waterqueen`, `Waterqueen.png`);
+        this.load.image(`Lightqueen`, `Lightqueen.png`);
+        this.load.image(`Spacequeen`, `Spacequeen.png`);
 
         // this.load.tilemapTiledJSON(`dungeon`, `Dungeon_01.tmj`)
 
@@ -76,12 +102,6 @@ class Boot extends Phaser.Scene {
             frameRate: 10,
             repeat: -1
         });
-        // this.anims.create({
-        //     key: 'lizard idle',
-        //     frames: this.anims.generateFrameNumbers(`lizardIdle`, { start: 0, end: 3, first: 0 }),
-        //     frameRate: 10,
-        //     repeat: -1
-        // });
     }
 
     update() {

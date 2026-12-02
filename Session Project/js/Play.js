@@ -23,6 +23,9 @@ class Play extends Phaser.Scene {
         // backgroundLowerWalls.setCollisionByProperty({ collides: true })
         // backgroundColorLayer.setCollisionByProperty({ collides: true })
 
+        this.background = this.physics.add.image(400, 375, 'BG_01');
+        this.background.scale = 3.3
+
         // Creates the the player avatar and his collisions
         this.avatar = this.physics.add.sprite(400, 700, `playerCharacterIdle`);
         this.avatar.scale = 1;
@@ -35,21 +38,20 @@ class Play extends Phaser.Scene {
         // this.physics.add.collider(this.avatar, backgroundColorLayer);
 
         // Initiates the character's animations
-        this.avatar.play('idle animation');
-        this.walk = false;
+        // this.avatar.play('idle animation');
+        // this.walk = false;
 
         // Creates the variables that count how many enemies are onscreen and how many enemies can be onscreen at once
         // this.spawnedEnemies = 0
         // this.maxEnemyCount = 4
 
-        // Sets up the display of the player's score
-        let style = {
-            fontFamily: `sans-serif`,
-            fontSize: `12px`,
-            fill: `#ffffff`,
-        };
-        this.score = 0
-        this.scoreText = this.add.text(88, 78, 'Score = 0', style);
+        this.targetsutorialText = this.add.text(0, 700, 'Controls: Use WASD to move, enter to confirm your choices, and left click to go through dialogue and to draw (specifically for the 2nd boss) \n Go through any portal to begin a boss fight!.', {
+            font: '10px monospace',
+            align: 'center',
+            fill: 'aqua',
+            backgroundColor: 'black',
+            padding: { x: 10, y: 5 }
+        });
 
         // Create the basic controls
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -122,21 +124,28 @@ class Play extends Phaser.Scene {
         // }
 
         // Creates the transition areas that lead to the other scenes
-        // this.input.on('pointerdown', () => {
-        //     this.scene.start('BulletScene01');
-        // });
 
         this.avatar.body.onOverlap = true;
 
-        const transitionBox = this.physics.add.image(100, 500, 'marisaProjectile');
+        const transitionBox = this.physics.add.image(100, 500, 'RainbowSwirl');
+        transitionBox.setBlendMode(Phaser.BlendModes.SCREEN);
+        transitionBox.scale = 0.5
 
-        const transitionBox2 = this.physics.add.image(200, 300, 'marisaProjectile');
+        const transitionBox2 = this.physics.add.image(200, 300, 'RainbowSwirl');
+        transitionBox2.setBlendMode(Phaser.BlendModes.SCREEN);
+        transitionBox2.scale = 0.5
 
-        const transitionBox3 = this.physics.add.image(400, 200, 'marisaProjectile');
+        const transitionBox3 = this.physics.add.image(400, 200, 'RainbowSwirl');
+        transitionBox3.setBlendMode(Phaser.BlendModes.SCREEN);
+        transitionBox3.scale = 0.5
 
-        const transitionBox4 = this.physics.add.image(600, 300, 'marisaProjectile');
+        const transitionBox4 = this.physics.add.image(600, 300, 'RainbowSwirl');
+        transitionBox4.setBlendMode(Phaser.BlendModes.SCREEN);
+        transitionBox4.scale = 0.5
 
-        const transitionBox5 = this.physics.add.image(700, 500, 'marisaProjectile');
+        const transitionBox5 = this.physics.add.image(700, 500, 'RainbowSwirl');
+        transitionBox5.setBlendMode(Phaser.BlendModes.SCREEN);
+        transitionBox5.scale = 0.5
 
         // const transitionBoxes = this.physics.add.staticGroup({
         //     key: 'marisaProjectile',
@@ -195,7 +204,7 @@ class Play extends Phaser.Scene {
     // Continuously checks for player input for movement and handles the player's animations
     update() {
         this.handleInput();
-        this.handlePlayerAnimations();
+        // this.handlePlayerAnimations();
 
     }
 
@@ -231,10 +240,12 @@ class Play extends Phaser.Scene {
 
             else if (event.keyCode === 65) {
                 this.avatar.setGravityX(-this.avatar.speed);
+                this.avatar.flipX = false;
             }
 
             else if (event.keyCode === 68) {
                 this.avatar.setGravityX(this.avatar.speed);
+                this.avatar.flipX = true;
             }
         });
 
